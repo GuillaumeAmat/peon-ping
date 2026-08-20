@@ -63,6 +63,7 @@ export const PeonPingPlugin: Plugin = async ({ directory }) => {
   const sessionId = `oc-${Date.now()}`
   const subagentSessionIds = new Set<string>()
   const busySessions = new Set<string>()
+  let lastSessionStart = 0
 
   function firePeon(event: string): void {
     const payload = JSON.stringify({
@@ -100,6 +101,7 @@ export const PeonPingPlugin: Plugin = async ({ directory }) => {
             break
           }
           setTabTitle(`${projectName}: ready`)
+          lastSessionStart = Date.now()
           firePeon("SessionStart")
           break
         }
@@ -146,7 +148,7 @@ export const PeonPingPlugin: Plugin = async ({ directory }) => {
           const status = event.properties?.status
           const statusType = typeof status === "object" ? (status as any)?.type : status
           if (statusType === "busy" || statusType === "running") {
-            if (sid && !busySessions.has(sid)) {
+            if (sid && !busySessions.has(sid) && Date.now() - lastSessionStart > 3000) {
               busySessions.add(sid)
               setTabTitle(`${projectName}: working`)
               firePeon("UserPromptSubmit")
